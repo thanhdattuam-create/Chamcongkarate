@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chấm công">
+<title>Chấm công</title>
+<style>
+body{margin:0;background:#eef1f4;color:#14283c;font:16px/1.4 -apple-system,Helvetica,Arial,sans-serif}
+.w{max-width:480px;margin:0 auto;padding:24px 10px}
+.box{background:#fff;border-radius:8px;padding:14px;margin-bottom:12px;text-align:center}
+button{font:inherit;border:0;border-radius:6px;background:#dde4ea;color:#14283c;padding:10px;cursor:pointer;-webkit-appearance:none}
+.big{width:47%;margin:4px 1%;font-size:22px;font-weight:bold;padding:18px 0}
+table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:3px}
+th{font-size:13px}
+td{padding:0}
+td button{width:100%;height:44px;padding:0}
+button.co,td button.co{background:#0b7a63;color:#fff}
+button.khong,td button.khong{background:#b3362c;color:#fff}
+td button.nay{border:3px solid #14283c}
+td button:disabled{opacity:.4}
+textarea{width:100%;height:70px;font-size:16px;-webkit-box-sizing:border-box;box-sizing:border-box}
+</style>
+</head>
+<body>
+<div class="w">
+<div class="box">
+<b id="hoi"></b><div id="tt"></div>
+<button class="big co" id="co">Có</button><button class="big khong" id="khong">Không</button>
+</div>
+<div class="box">
+<button id="truoc">&lsaquo; Trước</button> <b id="thang"></b> <button id="sau">Sau &rsaquo;</button>
+<table><thead><tr><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th><th>CN</th></tr></thead><tbody id="lich"></tbody></table>
+<p id="tong"></p>
+<small>Chạm vào một ngày để sửa.</small>
+</div>
+<div class="box">
+<button id="xuat">Sao lưu</button> <button id="nhap">Khôi phục</button>
+<textarea id="data" placeholder="Dữ liệu sao lưu"></textarea>
+<div id="msg"></div>
+</div>
+</div>
+<script>
+(function(){
+var KEY='chamcong_ngay', data={}, chon, xem=new Date();
+function $(i){return document.getElementById(i)}
+function p(n){return n<10?'0'+n:''+n}
+function key(y,m,d){return y+'-'+p(m+1)+'-'+p(d)}
+function today(){var d=new Date();return key(d.getFullYear(),d.getMonth(),d.getDate())}
+function vn(k){return k.split('-').reverse().join('/')}
+try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+function luu(){
+  try{localStorage.setItem(KEY,JSON.stringify(data));$('msg').innerHTML=''}
+  catch(e){$('msg').innerHTML='Không lưu được. Hãy tắt chế độ duyệt riêng tư.'}
+}
+function ve(){
+  var y=xem.getFullYear(), m=xem.getMonth(), t=today();
+  var lead=(new Date(y,m,1).getDay()+6)%7, n=new Date(y,m+1,0).getDate();
+  var co=0, khong=0, i, d, k, tr, td, b, body=$('lich');
+  $('hoi').innerHTML=(chon===t?'Hôm nay':'Ngày '+vn(chon))+' có hay không?';
+  $('tt').innerHTML=data[chon]?'Đã lưu: '+(data[chon]==='co'?'Có':'Không'):'Chưa chấm';
+  $('thang').innerHTML='Tháng '+(m+1)+'/'+y;
+  while(body.firstChild)body.removeChild(body.firstChild);
+  for(i=0;i<Math.ceil((lead+n)/7)*7;i++){
+    if(i%7===0){tr=document.createElement('tr');body.appendChild(tr)}
+    td=document.createElement('td');tr.appendChild(td);
+    d=i-lead+1;
+    if(d<1||d>n)continue;
+    k=key(y,m,d);
+    b=document.createElement('button');
+    b.innerHTML=d;
+    b.className=(data[k]||'')+(k===t?' nay':'');
+    b.disabled=k>t;
+    b.setAttribute('data-k',k);
+    b.onclick=function(){chon=this.getAttribute('data-k');ve();window.scrollTo(0,0)};
+    td.appendChild(b);
+    if(data[k]==='co')co++;
+    if(data[k]==='khong')khong++;
+  }
+  $('tong').innerHTML='Tổng tháng: <b>'+co+' ngày có</b>, <b>'+khong+' ngày không</b>';
+}
+function cham(v){data[chon]=v;luu();ve()}
+$('co').onclick=function(){cham('co')};
+$('khong').onclick=function(){cham('khong')};
+$('truoc').onclick=function(){xem=new Date(xem.getFullYear(),xem.getMonth()-1,1);ve()};
+$('sau').onclick=function(){xem=new Date(xem.getFullYear(),xem.getMonth()+1,1);ve()};
+$('xuat').onclick=function(){$('data').value=JSON.stringify(data);$('msg').innerHTML='Hãy chép đoạn trong ô và cất vào Ghi chú.'};
+$('nhap').onclick=function(){
+  var o,k,so=0;
+  try{o=JSON.parse($('data').value)}catch(e){o=null}
+  for(k in o){if(/^\d{4}-\d\d-\d\d$/.test(k)&&(o[k]==='co'||o[k]==='khong')){data[k]=o[k];so++}}
+  if(so){luu();ve()}
+  $('msg').innerHTML=so?'Đã khôi phục '+so+' ngày.':'Dữ liệu trong ô không đúng.';
+};
+var homNay='';
+function moi(){
+  if(homNay!==today()){homNay=today();chon=homNay;xem=new Date();ve()}
+}
+moi();
+window.onfocus=window.onpageshow=moi;
+document.addEventListener('visibilitychange',moi,false);
+setInterval(moi,60000);
+})();
+</script>
+</body>
+</html>
